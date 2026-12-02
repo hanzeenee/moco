@@ -17,6 +17,16 @@ RESOURCES = {
         "program": "moconix-sma-cross-arrow",
         "description": "SMA 교차가 확정된 봉에 매수·매도 화살표를 표시합니다.",
     },
+    "sma-bb-ea": {
+        "title": "SMA + 볼린저밴드 EA", "type": "ea", "filename": "MOCO_EA_SMA_BB.ex5",
+        "program": "moconix-sma-bb-ea",
+        "description": "SMA 방향과 밴드 터치로 진입하며, SL·TP 청산에 반대 밴드 실시간 청산을 추가할 수 있습니다.",
+    },
+    "sma-bb-indicator": {
+        "title": "SMA + 볼린저밴드 화살표 인디케이터", "type": "indicator", "filename": "MOCO_indi_SMA_BB_Arrow.ex5",
+        "program": "moconix-sma-bb-arrow",
+        "description": "SMA와 볼린저밴드 상·하단을 표시하고, 조건이 확정된 봉에 매수·매도 화살표를 표시합니다.",
+    },
     "auth-bridge": {
         "title": "인디케이터 인증 EA", "type": "helper", "filename": "MOCONIX_AuthBridge.ex5",
         "description": "인디케이터 실행을 위한 계좌 인증용 EA입니다. 주문 기능은 없습니다.",
