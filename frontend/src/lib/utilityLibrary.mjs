@@ -7,7 +7,7 @@ export function libraryPage(items, type = 'ea', requestedPage = 1, query = '', t
   const filteredItems = items.filter(item => {
     if ((type !== 'ea' && type !== 'indicator') || (item.type !== 'ea' && item.type !== 'indicator')) return false
     if (!terms.length) return item.type === type
-    const fields = [item.title, item.description].filter(Boolean)
+    const fields = [item.title, item.summary, item.description].filter(Boolean)
     const text = searchText([...fields, ...fields.map(translate)].join(' '))
     const compact = text.replace(/\s/g, '')
     return terms.every(term => text.includes(term) || compact.includes(term))

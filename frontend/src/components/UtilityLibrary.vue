@@ -25,7 +25,9 @@
       <div v-if="filteredItems.length" class="download-grid">
         <article v-for="item in pagedItems" :key="item.id" class="resource-card">
           <div class="resource-meta"><div class="resource-type"><span :class="['mdi', item.type === 'ea' ? 'mdi-robot' : 'mdi-chart-line']" aria-hidden="true"></span>{{ $t(item.type === 'ea' ? 'EA' : '인디케이터') }}</div></div>
-          <h2>{{ $t(item.title) }}</h2><p class="resource-description">{{ $t(item.description) }}</p>
+          <h2><button class="resource-title" type="button" @click="openDetails(item, $event)">{{ $t(item.title) }}</button></h2>
+          <p class="resource-description">{{ $t(item.summary || (item.type === 'ea' ? '자동매매 프로그램' : '차트 정보 · 알림')) }}</p>
+          <button class="resource-details" type="button" @click="openDetails(item, $event)">{{ $t('상세 설명') }}<span class="mdi mdi-chevron-right" aria-hidden="true"></span></button>
           <a :href="item.download_url" download :aria-busy="downloadingId === item.id" :aria-disabled="downloadingId === item.id" @click.prevent="download(item)"><span class="mdi mdi-download" aria-hidden="true"></span>{{ $t('EX5 다운로드') }}</a>
         </article>
       </div>
@@ -39,20 +41,42 @@
       </nav>
       <p v-if="!filteredItems.length" class="category-empty" role="status">{{ $t(hasSearch ? '검색 결과가 없습니다. 다른 검색어를 입력해 주세요.' : '이 종류의 자료를 준비하고 있습니다.') }}</p>
     </section>
-    <p v-if="downloadError" class="library-download-error" role="alert">{{ $t(downloadError) }}</p>
+    <p v-if="downloadError && !detailsOpen" class="library-download-error" role="alert">{{ $t(downloadError) }}</p>
     <UtilityInstallGuide class="library-guide" v-if="authorized && !loading" v-model:selectedType="guideType" :auth-bridge="authBridge" @authorization-failed="denyAccess" />
+    <v-dialog v-model="detailsOpen" :max-width="520" theme="dark" aria-labelledby="resource-detail-title" aria-describedby="resource-detail-description" @after-leave="finishDetailsClose">
+      <v-card v-if="selectedResource" class="resource-detail-panel">
+        <header class="resource-detail-header">
+          <div class="resource-type"><span :class="['mdi', selectedResource.type === 'ea' ? 'mdi-robot' : 'mdi-chart-line']" aria-hidden="true"></span>{{ $t(selectedResource.type === 'ea' ? 'EA' : '인디케이터') }} · EX5</div>
+          <button class="resource-detail-close" type="button" :aria-label="$t('상세 설명 닫기')" @click="detailsOpen = false"><span class="mdi mdi-close" aria-hidden="true"></span></button>
+          <h2 id="resource-detail-title">{{ $t(selectedResource.title) }}</h2>
+        </header>
+        <div class="resource-detail-body">
+          <p id="resource-detail-description">{{ $t(selectedResource.description) }}</p>
+          <section v-if="selectedResource.details?.length" class="resource-detail-section" aria-labelledby="resource-detail-section-title">
+            <h3 id="resource-detail-section-title">{{ $t(selectedResource.type === 'ea' ? '진입·청산 방식' : '표시 기능') }}</h3>
+            <dl><div v-for="detail in selectedResource.details" :key="detail.label"><dt>{{ $t(detail.label) }}</dt><dd>{{ $t(detail.text) }}</dd></div></dl>
+          </section>
+          <p v-if="downloadError" class="library-download-error" role="alert">{{ $t(downloadError) }}</p>
+        </div>
+        <footer class="resource-detail-footer">
+          <p class="resource-detail-file">{{ selectedResource.filename }}</p>
+          <a :href="selectedResource.download_url" download :aria-busy="downloadingId === selectedResource.id" :aria-disabled="downloadingId === selectedResource.id" @click.prevent="download(selectedResource)"><span class="mdi mdi-download" aria-hidden="true"></span>{{ $t('EX5 다운로드') }}</a>
+        </footer>
+      </v-card>
+    </v-dialog>
   </section>
 </template>
 
 <script>
+import { VDialog, VCard } from 'vuetify/components'
 import { utilityRequest, downloadUtilityFile } from '../lib/utilityAccess'
 import { libraryPage, libraryPageLinks } from '../lib/utilityLibrary.mjs'
 import UtilityInstallGuide from './UtilityInstallGuide.vue'
 
 export default {
   name: 'UtilityLibrary',
-  components: { UtilityInstallGuide },
-  data() { return { loading: true, authorized: false, items: [], selectedType: 'ea', guideType: 'ea', currentPage: 1, searchReturnPage: 1, searchQuery: '', error: '', downloadingId: '', downloadError: '', requestGeneration: 0 } },
+  components: { VDialog, VCard, UtilityInstallGuide },
+  data() { return { loading: true, authorized: false, items: [], selectedType: 'ea', guideType: 'ea', currentPage: 1, searchReturnPage: 1, searchQuery: '', error: '', downloadingId: '', downloadError: '', requestGeneration: 0, detailsOpen: false, selectedResource: null, detailsTrigger: null } },
   computed: {
     libraryItems() { return this.items.filter(item => item.type !== 'helper') },
     pageState() { return libraryPage(this.libraryItems, this.selectedType, this.currentPage, this.searchQuery, text => this.$t(text)) },
@@ -87,7 +111,21 @@ export default {
     window.removeEventListener('pageshow', this.restorePage)
   },
   methods: {
+    openDetails(item, event) {
+      this.selectedResource = item
+      this.detailsTrigger = event.currentTarget
+      this.downloadError = ''
+      this.detailsOpen = true
+    },
+    finishDetailsClose() {
+      if (this.detailsOpen) return
+      this.selectedResource = null
+      const trigger = this.detailsTrigger
+      this.detailsTrigger = null
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    },
     async loadLibrary() {
+      this.detailsOpen = false
       const generation = ++this.requestGeneration
       this.loading = true
       this.authorized = false
@@ -105,6 +143,7 @@ export default {
     },
     restorePage(event) { if (event.persisted) this.loadLibrary() },
     denyAccess(error) {
+      this.detailsOpen = false
       this.requestGeneration += 1
       this.authorized = false
       this.items = []
@@ -170,15 +209,48 @@ export default {
 .category-empty { padding: 40px 20px; border: 1px solid #2b3038; border-radius: 12px; color: #949eae; text-align: center; font-size: 14px; }
 .resource-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .download-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.resource-card { display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid #343b45; border-radius: 13px; background: #0b0d10; }
+.resource-card { display: flex; flex-direction: column; min-width: 0; height: 238px; box-sizing: border-box; padding: 18px; border: 1px solid #343b45; border-radius: 13px; background: #0b0d10; }
 .resource-type { display: flex; align-items: center; gap: 8px; color: #cbb65c; font-size: 11px; }
 .resource-type .mdi { font-size: 18px; }
-.resource-card h2 { margin: 12px 0 8px; color: #edf0f4; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
-.resource-card p { margin: 0 0 12px; color: #a4afbf; font-size: 12px; line-height: 1.7; }
-.resource-description { overflow-wrap: anywhere; }
-.resource-card a { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; padding: 8px 10px; border: 1px solid #71601e; border-radius: 7px; background: #211d0d; color: #f1d365; text-decoration: none; font-size: 12px; font-weight: 600; }
+.resource-card h2 { flex: 0 0 auto; min-height: 48px; margin: 10px 0 6px; color: #edf0f4; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.resource-title { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: start; cursor: pointer; }
+.resource-title:hover { color: #f1d365; }
+.resource-card .resource-description { flex: 0 0 41px; margin: 0; color: #a4afbf; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.resource-details { display: flex; align-items: center; gap: 3px; align-self: flex-start; min-height: 30px; margin: auto 0 4px; padding: 0; border: 0; background: transparent; color: #c5cdd9; font: inherit; font-size: 12px; cursor: pointer; }
+.resource-details:hover { color: #f1d365; }
+.resource-details .mdi { font-size: 16px; }
+.resource-title:focus-visible, .resource-details:focus-visible { outline: 2px solid #ffd000; outline-offset: 3px; }
+.resource-card a { flex: 0 0 auto; margin-top: 0; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; padding: 8px 10px; border: 1px solid #71601e; border-radius: 7px; background: #211d0d; color: #f1d365; text-decoration: none; font-size: 12px; font-weight: 600; }
 .resource-card a:hover { border-color: #d3b72d; background: #30290d; }
 .resource-card a:focus-visible { outline: 2px solid #ffd000; outline-offset: 4px; }
+.resource-detail-panel { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); border: 1px solid #3b4350; border-radius: 18px !important; background: #11151b !important; color: #edf0f4; }
+.resource-detail-header { position: relative; flex: 0 0 auto; padding: 28px 28px 0; }
+.resource-detail-header h2 { margin: 16px 20px 14px 0; color: #f4f6f9; font-size: 22px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
+.resource-detail-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #aeb8c7; font-size: 23px; cursor: pointer; }
+.resource-detail-close:hover { background: #202631; color: #edf0f4; }
+.resource-detail-close:focus-visible { outline: 2px solid #ffd000; outline-offset: 2px; }
+.resource-detail-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px; }
+.resource-detail-body > p { margin: 0; color: #bcc5d3; font-size: 14px; line-height: 1.85; word-break: keep-all; overflow-wrap: anywhere; }
+.resource-detail-section { margin: 24px 0 0; }
+.resource-detail-section h3 { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: #edf0f4; }
+.resource-detail-section dl { display: grid; gap: 13px; margin: 0; }
+.resource-detail-section dl > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; align-items: start; }
+.resource-detail-section dt { color: #8f9bad; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.resource-detail-section dd { margin: 0; color: #d9e0ea; font-size: 13px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.resource-detail-body > .library-download-error { margin-top: 18px; color: #ff959a; }
+.resource-detail-footer { display: grid; flex: 0 0 auto; gap: 14px; margin: 24px 28px 0; padding: 20px 0 28px; border-top: 1px solid #2a323d; }
+.resource-detail-file { margin: 0; color: #8795a8; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.resource-detail-footer a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid #71601e; border-radius: 7px; background: #211d0d; color: #f1d365; text-decoration: none; font-size: 13px; font-weight: 600; }
+.resource-detail-footer a:hover { border-color: #d3b72d; background: #30290d; }
+.resource-detail-footer a:focus-visible { outline: 2px solid #ffd000; outline-offset: 3px; }
+@media (max-width: 480px) {
+  .resource-detail-header { padding: 23px 20px 0; }
+  .resource-detail-header h2 { font-size: 20px; }
+  .resource-detail-close { top: 8px; right: 8px; width: 44px; height: 44px; }
+  .resource-detail-body { padding: 0 20px; }
+  .resource-detail-section dl > div { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+  .resource-detail-footer { margin: 22px 20px 0; padding-bottom: 23px; }
+}
 .library-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 24px 0 0; }
 .library-pagination button, .page-ellipsis { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; color: #a4afbf; font: inherit; font-size: 12px; }
 .library-pagination button { border: 1px solid #30353d; border-radius: 6px; background: #0b0d10; cursor: pointer; }

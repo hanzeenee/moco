@@ -110,12 +110,14 @@ test('combined search paginates both types, while clearing restores the original
 
 test('English content search reaches the other kind and still matches original Korean', () => {
   const items = [
-    { id: 'ea', type: 'ea', title: '돌파 EA', description: '예약주문 관리' },
+    { id: 'ea', type: 'ea', title: '돌파 EA', summary: '자동매매 프로그램', description: '예약주문 관리' },
     { id: 'indicator', type: 'indicator', title: '매수매도 지표', description: '가격 신호' },
   ]
-  const english = { '예약주문 관리': 'Pending order management', '매수매도 지표': 'Buy Sell Indicator', '가격 신호': 'Price signals' }
+  const english = { '자동매매 프로그램': 'Automated trading program', '예약주문 관리': 'Pending order management', '매수매도 지표': 'Buy Sell Indicator', '가격 신호': 'Price signals' }
   const translate = text => english[text] || text
   assert.deepEqual(libraryPage(items, 'ea', 1, 'BUY SELL', translate).items.map(item => item.id), ['indicator'])
   assert.deepEqual(libraryPage(items, 'indicator', 1, 'pending', translate).items.map(item => item.id), ['ea'])
   assert.deepEqual(libraryPage(items, 'ea', 1, '가격', translate).items.map(item => item.id), ['indicator'])
+  assert.deepEqual(libraryPage(items, 'indicator', 1, '자동매매', translate).items.map(item => item.id), ['ea'])
+  assert.deepEqual(libraryPage(items, 'indicator', 1, 'trading', translate).items.map(item => item.id), ['ea'])
 })
