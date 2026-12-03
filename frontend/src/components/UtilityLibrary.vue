@@ -175,7 +175,7 @@ export default {
 .resource-type .mdi { font-size: 18px; }
 .resource-card h2 { margin: 12px 0 8px; color: #edf0f4; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
 .resource-card p { margin: 0 0 12px; color: #a4afbf; font-size: 12px; line-height: 1.7; }
-.resource-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.resource-description { overflow-wrap: anywhere; }
 .resource-card a { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; padding: 8px 10px; border: 1px solid #71601e; border-radius: 7px; background: #211d0d; color: #f1d365; text-decoration: none; font-size: 12px; font-weight: 600; }
 .resource-card a:hover { border-color: #d3b72d; background: #30290d; }
 .resource-card a:focus-visible { outline: 2px solid #ffd000; outline-offset: 4px; }
