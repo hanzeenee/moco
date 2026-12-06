@@ -10,12 +10,14 @@ RESOURCES = {
     "sma-bb-ea": {
         "title": "SMA + 볼린저밴드 EA", "type": "ea", "filename": "MOCO_EA_SMA_BB.ex5",
         "program": "moconix-sma-bb-ea",
-        "description": "SMA 방향과 밴드 터치로 진입하며, SL·TP 청산에 반대 밴드 실시간 청산을 추가할 수 있습니다.",
+        "description": "SMA 방향과 밴드 터치로 진입합니다. 기본 신규 진입은 서버시간 03:00~22:00이며, 시간 밖에도 기존 청산 조건은 유지됩니다.",
         "summary": "SMA 방향과 밴드 터치를 이용한 자동매매 EA입니다.",
         "details": [
             {"label": "매수", "text": "SMA 상승 + 밴드 하단 터치"},
             {"label": "매도", "text": "SMA 하락 + 밴드 상단 터치"},
             {"label": "신호 확인", "text": "마감한 봉을 기준으로 확인"},
+            {"label": "진입 시간", "text": "서버시간 03:00 이상~22:00 미만 (시작·종료 변경 가능)"},
+            {"label": "시간 외", "text": "신규 진입만 제한, 기존 청산 유지·강제 청산 없음"},
             {"label": "청산", "text": "SL·TP 유지 + 반대 밴드 실시간 청산 추가 선택"},
         ],
     },
